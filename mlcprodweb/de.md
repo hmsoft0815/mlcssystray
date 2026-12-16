@@ -10,7 +10,7 @@ Nützlich überall dort, wo mehrere Personen – oder autonome KI-Agenten – au
 
 ## Passt zu MLC Terminal
 
-Der Tray-Agent zeigt, wer mit *diesem* PC verbunden ist. [MLC Terminal](/products/mlcterm/de/) ist die andere Seite: ein SSH-Client mit mehreren Fenstern, Dateibrowser, Editor, Shell und Docker für die Rechner, mit denen *du* dich verbindest – ohne etwas auf dem Server zu installieren.
+Der Tray-Agent zeigt, wer mit *diesem* PC verbunden ist. [MLC Terminal](https://mlcterm.mlcgo.eu/) ist die andere Seite: ein SSH-Client mit mehreren Fenstern, Dateibrowser, Editor, Shell und Docker für die Rechner, mit denen *du* dich verbindest – ohne etwas auf dem Server zu installieren.
 
 ## Voraussetzungen
 

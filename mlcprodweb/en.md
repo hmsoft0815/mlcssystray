@@ -10,7 +10,7 @@ Useful wherever several people — or autonomous AI agents — work on remote ma
 
 ## Works well with MLC Terminal
 
-The tray agent shows who is connected to *this* PC. [MLC Terminal](/products/mlcterm/en/) is the other side: a multi-window SSH client with file browser, editor, shell and Docker for the machines *you* connect to — nothing to install on the server.
+The tray agent shows who is connected to *this* PC. [MLC Terminal](https://mlcterm.mlcgo.eu/) is the other side: a multi-window SSH client with file browser, editor, shell and Docker for the machines *you* connect to — nothing to install on the server.
 
 ## Requirements
 
