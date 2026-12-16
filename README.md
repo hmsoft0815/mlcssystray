@@ -2,6 +2,7 @@
 
 <img src="assets/ssh-tray-agent-hero.jpg" alt="(symbolic image, not a screenshot, AI-generated)" width="720">
 
+*Symbolic image, AI-generated – not a screenshot.*
 
 Small Windows tray monitor for active SSH, RDP, and optional WSL sessions.
 

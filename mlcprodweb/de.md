@@ -2,6 +2,8 @@
 
 Ein kleines Tray-Symbol für Windows, das die gerade offenen SSH-, RDP- und WSL-Sitzungen auflistet – und meldet, wenn eine neue beginnt.
 
+*Das Bild oben ist ein KI-generiertes Symbolbild, kein Screenshot.*
+
 ## Was es macht
 
 Das Symbol zeigt die Zahl der aktiven Fernsitzungen. Ein Klick öffnet die Liste: wer angemeldet ist, von wo und seit wann. Kommt eine neue Sitzung hinzu, zeigt Windows eine Benachrichtigung.

@@ -2,6 +2,8 @@
 
 A small tray icon for Windows that lists the SSH, RDP and WSL sessions currently open on the machine — and tells you when a new one starts.
 
+*The image above is a symbolic, AI-generated picture, not a screenshot.*
+
 ## What it does
 
 The icon shows the number of active remote sessions. Click it for the list: who is logged in, from where, and for how long. When a new session appears, Windows shows a notification.
