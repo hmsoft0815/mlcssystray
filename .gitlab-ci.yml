@@ -33,7 +33,7 @@ build:windows:
         OUTPUT: mlcsshtrayagent-windows-arm64.exe
   script:
     - mkdir -p dist
-    - GOOS=windows GOARCH=$GOARCH CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui" -o "dist/$OUTPUT" ./cmd/mlcsshtrayagent
+    - GOOS=windows GOARCH=$GOARCH CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -X github.com/mlc911/mlcsshtrayagent/internal/app.Version=$(cat VERSION)" -o "dist/$OUTPUT" ./cmd/mlcsshtrayagent
   artifacts:
     name: "mlcsshtrayagent-$CI_COMMIT_SHORT_SHA-$GOARCH"
     paths:

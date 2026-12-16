@@ -39,7 +39,7 @@ jobs:
           check-latest: true
           cache: true
       - run: mkdir -p dist
-      - run: GOOS=windows GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui" -o "dist/${{ matrix.output }}" ./cmd/mlcsshtrayagent
+      - run: GOOS=windows GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -X github.com/mlc911/mlcsshtrayagent/internal/app.Version=$(cat VERSION)" -o "dist/${{ matrix.output }}" ./cmd/mlcsshtrayagent
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.output }}

@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 - 2026-12-16
 
+- Add `--version` to report the version of the executable.
 - Build with Go 1.26.12 and update libraries, fixing known vulnerabilities in the Go standard library and `golang.org/x/sys`.
 - Link to the new MLC Terminal website.
 

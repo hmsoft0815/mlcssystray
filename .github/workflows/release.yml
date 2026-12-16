@@ -34,7 +34,10 @@ jobs:
       - name: Build executable and installer
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match VERSION $version"
+          }
           $goarch = '${{ matrix.goarch }}'
           $dist = Join-Path $PWD.Path 'dist'
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
@@ -63,6 +66,15 @@ jobs:
             "/DOutputDir=$dist" `
             'installer\mlcsshtrayagent.iss'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the stamped version
+        if: matrix.goarch == 'amd64'
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $want = (Get-Content VERSION -Raw).Trim()
+          $got = (& ./dist/mlcsshtrayagent-windows-amd64.exe --version | Out-String).Trim()
+          if ($got -ne $want) { throw "Executable reports '$got', VERSION is '$want'" }
+          Write-Host "Executable reports $got"
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.goarch }}
