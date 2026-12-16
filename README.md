@@ -1,6 +1,7 @@
 # MLC SSH Tray Agent
 
-<img src="assets/ssh-tray-agent-hero.jpg" alt="MLC SSH Tray Agent showing active remote sessions" width="720">
+<img src="assets/ssh-tray-agent-hero.jpg" alt="(symbolic image, not a screenshot, AI-generated)" width="720">
+
 
 Small Windows tray monitor for active SSH, RDP, and optional WSL sessions.
 
