@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 - 2026-12-19
+
+- Show the session start time in the new-session notification, so a notification that Windows delivers late (after the screen was off) is recognizable as old.
+- List the last three ended sessions with start and end time under "Recently ended" in the tray menu.
+
 ## 0.1.4 - 2026-12-16
 
 - Add `--version` to report the version of the executable.

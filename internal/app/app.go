@@ -18,6 +18,16 @@ var notificationIcon []byte
 
 const pollInterval = 10 * time.Second
 
+// historySize is the number of ended sessions the menu keeps.
+const historySize = 3
+
+// endedSession is a session that is no longer active. EndedAt is the time the
+// agent noticed it, so it can be up to one poll interval late.
+type endedSession struct {
+	monitor.Session
+	EndedAt time.Time
+}
+
 type App struct {
 	provider monitor.Provider
 	done     chan struct{}
@@ -55,6 +65,16 @@ func (a *App) onReady() {
 		sessionItems[index].Hide()
 	}
 	systray.AddSeparator()
+	historyHeader := systray.AddMenuItem(a.labels.recentlyEnded, a.labels.recentlyEndedTooltip)
+	historyHeader.Disable()
+	historyItems := make([]*systray.MenuItem, historySize)
+	historyItems[0] = systray.AddMenuItem(a.labels.noneEnded, a.labels.recentlyEndedTooltip)
+	historyItems[0].Disable()
+	for index := 1; index < len(historyItems); index++ {
+		historyItems[index] = systray.AddMenuItem("", "")
+		historyItems[index].Hide()
+	}
+	systray.AddSeparator()
 	aboutTitle, aboutTooltip, aboutMessage := aboutContent(a.labels)
 	about := systray.AddMenuItem(aboutTitle, aboutTooltip)
 	go func() {
@@ -64,7 +84,7 @@ func (a *App) onReady() {
 	systray.AddSeparator()
 	quit := systray.AddMenuItem(a.labels.quit, a.labels.quitTooltip)
 
-	go a.monitor(status, sessionItems)
+	go a.monitor(status, sessionItems, historyItems)
 	go func() {
 		<-quit.ClickedCh
 		close(a.done)
@@ -72,8 +92,9 @@ func (a *App) onReady() {
 	}()
 }
 
-func (a *App) monitor(status *systray.MenuItem, sessionItems []*systray.MenuItem) {
+func (a *App) monitor(status *systray.MenuItem, sessionItems, historyItems []*systray.MenuItem) {
 	var previous monitor.Snapshot
+	var history []endedSession
 	first := true
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
@@ -85,6 +106,10 @@ func (a *App) monitor(status *systray.MenuItem, sessionItems []*systray.MenuItem
 		} else {
 			status.SetTitle(formatSnapshot(snapshot, a.labels))
 			updateSessionItems(sessionItems, snapshot, a.labels)
+			if !first {
+				history = updateHistory(history, previous, snapshot, historySize)
+			}
+			updateHistoryItems(historyItems, history, snapshot.At, a.labels)
 			if !first {
 				if err := notifyNewSessions(previous, snapshot, a.labels); err != nil {
 					status.SetTitle(a.labels.notificationFailed)
@@ -160,13 +185,98 @@ func notifyNewSessions(previous, current monitor.Snapshot, text labels) error {
 		if _, exists := known[session.Key()]; exists {
 			continue
 		}
-		message := string(session.Kind) + ": " + session.User
-		if session.Source != "" {
-			message += " " + text.from + " " + session.Source
-		}
+		message := notificationMessage(session, current.At, text)
 		if err := beeep.Notify(text.newSession, message, notificationIcon); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// notificationMessage names the session and when it started. Windows holds
+// notifications back while the screen is off and shows them on wake-up, so
+// without the time an old, already closed session looks like a current one.
+func notificationMessage(session monitor.Session, now time.Time, text labels) string {
+	message := string(session.Kind) + ": " + session.User
+	if session.Source != "" {
+		message += " " + text.from + " " + session.Source
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	startedAt := session.StartedAt
+	if startedAt.IsZero() {
+		startedAt = now
+	}
+	return message + " · " + text.since + " " + formatClock(startedAt, now, text)
+}
+
+// formatClock gives the time of day, with the date when it is not today.
+func formatClock(value, now time.Time, text labels) string {
+	value = value.In(now.Location())
+	if value.Format("2006-01-02") != now.Format("2006-01-02") {
+		return value.Format(text.dateTimeLayout)
+	}
+	return value.Format("15:04")
+}
+
+// updateHistory puts the sessions that ended between two snapshots at the
+// front of the history, newest first, and keeps at most limit entries. A
+// session that is active again was only missed by one poll and is taken out.
+func updateHistory(history []endedSession, previous, current monitor.Snapshot, limit int) []endedSession {
+	active := make(map[string]struct{}, len(current.Sessions))
+	for _, session := range current.Sessions {
+		active[session.Key()] = struct{}{}
+	}
+
+	updated := make([]endedSession, 0, limit)
+	for _, session := range previous.Sessions {
+		if _, exists := active[session.Key()]; !exists {
+			updated = append(updated, endedSession{Session: session, EndedAt: current.At})
+		}
+	}
+	for _, entry := range history {
+		if _, exists := active[entry.Key()]; !exists {
+			updated = append(updated, entry)
+		}
+	}
+	if len(updated) > limit {
+		updated = updated[:limit]
+	}
+	return updated
+}
+
+func formatEndedSession(entry endedSession, now time.Time, text labels) string {
+	title := string(entry.Kind) + ": " + entry.User
+	if entry.Source != "" {
+		title += " (" + entry.Source + ")"
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	ended := formatClock(entry.EndedAt, now, text)
+	if entry.StartedAt.IsZero() {
+		return title + " " + text.until + " " + ended
+	}
+	return title + " " + formatClock(entry.StartedAt, now, text) + "–" + ended
+}
+
+func updateHistoryItems(items []*systray.MenuItem, history []endedSession, now time.Time, text labels) {
+	if len(history) == 0 {
+		items[0].SetTitle(text.noneEnded)
+		items[0].Disable()
+		items[0].Show()
+	}
+	for index, item := range items {
+		if index >= len(history) {
+			if index > 0 {
+				item.SetTitle("")
+				item.Hide()
+			}
+			continue
+		}
+		item.SetTitle(formatEndedSession(history[index], now, text))
+		item.Show()
+		item.Enable()
+	}
 }
