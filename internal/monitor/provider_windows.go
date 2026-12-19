@@ -10,6 +10,20 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+var (
+	wtsapi32                       = windows.NewLazySystemDLL("wtsapi32.dll")
+	procWTSQuerySessionInformation = wtsapi32.NewProc("WTSQuerySessionInformationW")
+	procWTSFreeMemory              = wtsapi32.NewProc("WTSFreeMemory")
+)
+
+const (
+	wtsClientName    = 10
+	wtsClientAddress = 14
 )
 
 // NewProvider discovers RDP sessions with quser and SSH sessions from sshd processes.
@@ -49,13 +63,17 @@ func rdpSessions() ([]Session, error) {
 		if len(fields) > 5 {
 			startedAt = parseQuserTime(strings.Join(fields[5:], " "), now)
 		}
-		sessions = append(sessions, Session{
+		session := Session{
 			Kind:      SessionKindRDP,
 			User:      fields[0],
 			Source:    fields[1],
 			ID:        fields[2],
 			StartedAt: startedAt,
-		})
+		}
+		if id, err := strconv.ParseUint(fields[2], 10, 32); err == nil {
+			session.Address, session.ClientName = rdpClient(uint32(id))
+		}
+		sessions = append(sessions, session)
 	}
 	return sessions, scanner.Err()
 }
@@ -74,31 +92,30 @@ func parseQuserTime(value string, fallback time.Time) time.Time {
 	return fallback
 }
 
-func sshSessions() []Session {
-	command := "Get-CimInstance Win32_Process -Filter \"Name='sshd.exe'\" | ForEach-Object { $owner = Invoke-CimMethod -InputObject $_ -MethodName GetOwner; '{0}|{1}' -f $_.ProcessId, $owner.User }"
-	output, err := runHidden("powershell.exe", "-NoProfile", "-Command", command)
-	if err != nil {
+// rdpClient asks Windows for the address and computer name of the client of
+// a Remote Desktop session. Both are what the client reports about itself, so
+// behind a router the address is the client's own, not the router's.
+func rdpClient(sessionID uint32) (address, name string) {
+	if data := wtsQuery(sessionID, wtsClientAddress); data != nil {
+		address = parseWTSClientAddress(data)
+	}
+	if data := wtsQuery(sessionID, wtsClientName); len(data) >= 2 {
+		name = windows.UTF16ToString(unsafe.Slice((*uint16)(unsafe.Pointer(&data[0])), len(data)/2))
+	}
+	return address, strings.TrimSpace(name)
+}
+
+func wtsQuery(sessionID uint32, class uintptr) []byte {
+	var buffer *byte
+	var size uint32
+	result, _, _ := procWTSQuerySessionInformation.Call(0, uintptr(sessionID), class, uintptr(unsafe.Pointer(&buffer)), uintptr(unsafe.Pointer(&size)))
+	if result == 0 || buffer == nil {
 		return nil
 	}
-
-	var sessions []Session
-	scanner := bufio.NewScanner(strings.NewReader(string(output)))
-	for scanner.Scan() {
-		fields := strings.SplitN(strings.TrimSpace(scanner.Text()), "|", 2)
-		if len(fields) != 2 {
-			continue
-		}
-		pid, err := strconv.Atoi(fields[0])
-		if err != nil {
-			continue
-		}
-		user := strings.TrimSpace(fields[1])
-		if !isInteractiveUser(user) {
-			continue
-		}
-		sessions = append(sessions, Session{Kind: SessionKindSSH, User: user, Source: "OpenSSH", ID: strconv.Itoa(pid)})
-	}
-	return sessions
+	defer procWTSFreeMemory.Call(uintptr(unsafe.Pointer(buffer)))
+	data := make([]byte, size)
+	copy(data, unsafe.Slice(buffer, size))
+	return data
 }
 
 func windowsSSHSessions() []Session {
@@ -115,7 +132,7 @@ foreach ($connection in $connections) {
 	$key = "$($connection.RemoteAddress):$($connection.RemotePort)"
 	if ($logins.ContainsKey($key)) {
 		$parts = $logins[$key] -split '\|', 2
-		"$($parts[0])|$key|$($parts[1])"
+		"$($parts[0])|$($connection.RemoteAddress)|$($connection.RemotePort)|$($parts[1])"
 	}
 }`
 	output, err := runHidden("powershell.exe", "-NoProfile", "-Command", command)
@@ -123,85 +140,23 @@ foreach ($connection in $connections) {
 		return nil
 	}
 
+	now := time.Now()
 	var sessions []Session
 	scanner := bufio.NewScanner(strings.NewReader(string(output)))
 	for scanner.Scan() {
-		fields := strings.SplitN(strings.TrimSpace(scanner.Text()), "|", 3)
-		if len(fields) != 3 || !isInteractiveUser(fields[0]) {
-			continue
+		if session, ok := parseWindowsSSHLine(scanner.Text(), now); ok {
+			sessions = append(sessions, session)
 		}
-		startedAt, err := time.Parse(time.RFC3339Nano, fields[2])
-		if err != nil {
-			startedAt = time.Now()
-		}
-		sessions = append(sessions, Session{
-			Kind:      SessionKindSSH,
-			User:      fields[0],
-			Source:    "OpenSSH",
-			ID:        "WindowsSSH:" + fields[1],
-			StartedAt: startedAt,
-		})
 	}
 	return sessions
-}
-
-func isInteractiveUser(user string) bool {
-	if user == "" {
-		return false
-	}
-	upper := strings.ToUpper(user)
-	return upper != "SYSTEM" && upper != "LOCAL SERVICE" && upper != "NETWORK SERVICE" && !strings.HasPrefix(upper, "DWM-") && !strings.HasPrefix(upper, "UMFD-")
 }
 
 func wslSessions() []Session {
-	output, err := runHidden("wsl.exe", "-e", "ps", "-eo", "user=,pid=,etimes=,args=")
+	output, err := runHidden("wsl.exe", "-e", "sh", "-c", "ps -eo user=,pid=,etimes=,args=; echo "+wslOutputSeparator+"; who")
 	if err != nil {
 		return nil
 	}
-
-	var sessions []Session
-	scanner := bufio.NewScanner(strings.NewReader(string(output)))
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 4 {
-			continue
-		}
-		commandLine := strings.Join(fields[3:], " ")
-		user := wslSSHUser(commandLine)
-		if user == "" {
-			continue
-		}
-		elapsedSeconds, err := strconv.Atoi(fields[2])
-		if err != nil {
-			continue
-		}
-		sessions = append(sessions, Session{
-			Kind:      SessionKindSSH,
-			User:      user,
-			Source:    "WSL",
-			ID:        "WSL:" + fields[1],
-			StartedAt: time.Now().Add(-time.Duration(elapsedSeconds) * time.Second),
-		})
-	}
-	return sessions
-}
-
-func wslSSHUser(commandLine string) string {
-	const marker = "sshd: "
-	start := strings.Index(commandLine, marker)
-	if start < 0 {
-		return ""
-	}
-	value := commandLine[start+len(marker):]
-	separator := strings.Index(value, "@pts/")
-	if separator <= 0 {
-		return ""
-	}
-	user := strings.TrimSpace(value[:separator])
-	if !isInteractiveUser(user) {
-		return ""
-	}
-	return user
+	return parseWSLSessions(string(output), time.Now())
 }
 
 func runHidden(name string, args ...string) ([]byte, error) {

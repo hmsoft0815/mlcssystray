@@ -13,11 +13,16 @@ const (
 
 // Session describes one currently active remote or subsystem session.
 type Session struct {
-	Kind      SessionKind
-	User      string
-	Source    string
-	StartedAt time.Time
-	ID        string
+	Kind   SessionKind
+	User   string
+	Source string
+	// Address is the IP address the session comes from, or the host name where
+	// the system only knows that. Empty when unknown.
+	Address string
+	// ClientName is the name of the remote computer, when known.
+	ClientName string
+	StartedAt  time.Time
+	ID         string
 }
 
 // Snapshot is the monitor state at one point in time.

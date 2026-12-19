@@ -3,6 +3,7 @@ package app
 import (
 	_ "embed"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gen2brain/beeep"
@@ -32,10 +33,11 @@ type App struct {
 	provider monitor.Provider
 	done     chan struct{}
 	labels   labels
+	hosts    *hostResolver
 }
 
 func New(provider monitor.Provider) *App {
-	return &App{provider: provider, done: make(chan struct{}), labels: newLabels()}
+	return &App{provider: provider, done: make(chan struct{}), labels: newLabels(), hosts: newHostResolver()}
 }
 
 func (a *App) Run() {
@@ -104,6 +106,7 @@ func (a *App) monitor(status *systray.MenuItem, sessionItems, historyItems []*sy
 		if err != nil {
 			status.SetTitle("Fehler: " + err.Error())
 		} else {
+			a.hosts.fill(&snapshot)
 			status.SetTitle(formatSnapshot(snapshot, a.labels))
 			updateSessionItems(sessionItems, snapshot, a.labels)
 			if !first {
@@ -150,8 +153,8 @@ func updateSessionItems(items []*systray.MenuItem, snapshot monitor.Snapshot, te
 		}
 		session := snapshot.Sessions[index]
 		title := string(session.Kind) + ": " + session.User
-		if session.Source != "" {
-			title += " (" + session.Source + ")"
+		if origin := sessionOrigin(session); origin != "" {
+			title += " (" + origin + ")"
 		}
 		if !session.StartedAt.IsZero() {
 			title += " [" + formatDuration(time.Since(session.StartedAt)) + "]"
@@ -198,8 +201,8 @@ func notifyNewSessions(previous, current monitor.Snapshot, text labels) error {
 // without the time an old, already closed session looks like a current one.
 func notificationMessage(session monitor.Session, now time.Time, text labels) string {
 	message := string(session.Kind) + ": " + session.User
-	if session.Source != "" {
-		message += " " + text.from + " " + session.Source
+	if origin := sessionOrigin(session); origin != "" {
+		message += " " + text.from + " " + origin
 	}
 	if now.IsZero() {
 		now = time.Now()
@@ -209,6 +212,25 @@ func notificationMessage(session monitor.Session, now time.Time, text labels) st
 		startedAt = now
 	}
 	return message + " · " + text.since + " " + formatClock(startedAt, now, text)
+}
+
+// sessionOrigin says where a session comes from: the computer name and the
+// address when they are known, otherwise the service that reported it.
+func sessionOrigin(session monitor.Session) string {
+	var parts []string
+	if session.ClientName != "" && !strings.EqualFold(session.ClientName, session.Address) {
+		parts = append(parts, session.ClientName)
+	}
+	if session.Address != "" {
+		parts = append(parts, session.Address)
+	}
+	if len(parts) == 0 {
+		return session.Source
+	}
+	if session.Source == "WSL" {
+		parts = append([]string{session.Source}, parts...)
+	}
+	return strings.Join(parts, ", ")
 }
 
 // formatClock gives the time of day, with the date when it is not today.
@@ -248,8 +270,8 @@ func updateHistory(history []endedSession, previous, current monitor.Snapshot, l
 
 func formatEndedSession(entry endedSession, now time.Time, text labels) string {
 	title := string(entry.Kind) + ": " + entry.User
-	if entry.Source != "" {
-		title += " (" + entry.Source + ")"
+	if origin := sessionOrigin(entry.Session); origin != "" {
+		title += " (" + origin + ")"
 	}
 	if now.IsZero() {
 		now = time.Now()

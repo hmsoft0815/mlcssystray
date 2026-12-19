@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 - 2026-12-19
+
+- Show where a session comes from: the IP address and, where reverse DNS knows it, the computer name, in the menu, under "Recently ended" and in the notification. Remote Desktop sessions show the address and name the client reports; WSL sessions show the host that `who` lists.
+
 ## 0.1.5 - 2026-12-19
 
 - Show the session start time in the new-session notification, so a notification that Windows delivers late (after the screen was off) is recognizable as old.
