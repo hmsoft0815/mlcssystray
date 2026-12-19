@@ -10,7 +10,6 @@ var Version = "dev"
 // so without a redirected stdout it shows the About dialog instead.
 func PrintVersion() {
 	if _, err := fmt.Println(Version); err != nil {
-		title, _, message := aboutContent(newLabels())
-		showAbout(title, message)
+		showAbout(newAboutContent(newLabels()))
 	}
 }

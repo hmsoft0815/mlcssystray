@@ -60,9 +60,7 @@ func (a *App) onReady() {
 	status := systray.AddMenuItem(a.labels.search, a.labels.searchTooltip)
 	status.Disable()
 	sessionItems := make([]*systray.MenuItem, 4)
-	sessionItems[0] = systray.AddMenuItem(a.labels.empty, a.labels.emptyTooltip)
-	sessionItems[0].Disable()
-	for index := 1; index < len(sessionItems); index++ {
+	for index := range sessionItems {
 		sessionItems[index] = systray.AddMenuItem("", "")
 		sessionItems[index].Hide()
 	}
@@ -77,11 +75,12 @@ func (a *App) onReady() {
 		historyItems[index].Hide()
 	}
 	systray.AddSeparator()
-	aboutTitle, aboutTooltip, aboutMessage := aboutContent(a.labels)
-	about := systray.AddMenuItem(aboutTitle, aboutTooltip)
+	content := newAboutContent(a.labels)
+	about := systray.AddMenuItem(content.title, content.tooltip)
 	go func() {
-		<-about.ClickedCh
-		showAbout(aboutTitle, aboutMessage)
+		for range about.ClickedCh {
+			showAbout(content)
+		}
 	}()
 	systray.AddSeparator()
 	quit := systray.AddMenuItem(a.labels.quit, a.labels.quitTooltip)
@@ -108,7 +107,7 @@ func (a *App) monitor(status *systray.MenuItem, sessionItems, historyItems []*sy
 		} else {
 			a.hosts.fill(&snapshot)
 			status.SetTitle(formatSnapshot(snapshot, a.labels))
-			updateSessionItems(sessionItems, snapshot, a.labels)
+			updateSessionItems(sessionItems, snapshot)
 			if !first {
 				history = updateHistory(history, previous, snapshot, historySize)
 			}
@@ -137,18 +136,13 @@ func formatSnapshot(snapshot monitor.Snapshot, text labels) string {
 	return fmt.Sprintf("%d %s", len(snapshot.Sessions), text.activeSessions)
 }
 
-func updateSessionItems(items []*systray.MenuItem, snapshot monitor.Snapshot, text labels) {
-	if len(snapshot.Sessions) == 0 {
-		items[0].SetTitle(text.empty)
-		items[0].Disable()
-		items[0].Show()
-	}
+// updateSessionItems lists the active sessions. Without any, all items are
+// hidden: the status line above them already says so.
+func updateSessionItems(items []*systray.MenuItem, snapshot monitor.Snapshot) {
 	for index, item := range items {
 		if index >= len(snapshot.Sessions) {
-			if index > 0 {
-				item.SetTitle("")
-				item.Hide()
-			}
+			item.SetTitle("")
+			item.Hide()
 			continue
 		}
 		session := snapshot.Sessions[index]

@@ -10,12 +10,12 @@ type labels struct {
 	search               string
 	searchTooltip        string
 	empty                string
-	emptyTooltip         string
 	quit                 string
 	quitTooltip          string
 	notificationFailed   string
 	newSession           string
 	from                 string
+	language             string
 	activeSessions       string
 	since                string
 	dateTimeLayout       string
@@ -32,11 +32,11 @@ func newLabels() labels {
 	}
 	if strings.HasPrefix(language, "de") {
 		return labels{
+			language:             "de",
 			tooltip:              "Aktive SSH- und RDP-Sitzungen",
 			search:               "Suche Sitzungen ...",
 			searchTooltip:        "Aktive Sitzungen",
 			empty:                "Keine SSH/RDP-Sitzungen",
-			emptyTooltip:         "Aktive SSH- und RDP-Sitzungen",
 			quit:                 "Beenden",
 			quitTooltip:          "Tray-Agent beenden",
 			notificationFailed:   "Benachrichtigung fehlgeschlagen",
@@ -52,11 +52,11 @@ func newLabels() labels {
 		}
 	}
 	return labels{
+		language:             "en",
 		tooltip:              "Active SSH and RDP sessions",
 		search:               "Searching sessions ...",
 		searchTooltip:        "Active sessions",
 		empty:                "No SSH/RDP sessions",
-		emptyTooltip:         "Active SSH and RDP sessions",
 		quit:                 "Quit",
 		quitTooltip:          "Quit tray agent",
 		notificationFailed:   "Notification failed",

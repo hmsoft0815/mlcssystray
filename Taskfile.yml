@@ -29,7 +29,7 @@ tasks:
   winres:
     desc: Embed icon and version info into the Windows executable (rsrc_windows_*.syso)
     cmds:
-      - go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --out cmd/mlcsshtrayagent/rsrc --icon internal/app/assets/app.ico --manifest none --product-version {{.VERSION}} --file-version {{.VERSION}} --product-name "MLC SSH Tray Agent" --file-description "MLC SSH Tray Agent" --copyright "Copyright Michael Lechner" --original-filename mlcsshtrayagent.exe
+      - go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --out cmd/mlcsshtrayagent/rsrc --icon internal/app/assets/app.ico --manifest gui --product-version {{.VERSION}} --file-version {{.VERSION}} --product-name "MLC SSH Tray Agent" --file-description "MLC SSH Tray Agent" --copyright "Copyright Michael Lechner" --original-filename mlcsshtrayagent.exe
 
   build:
     desc: Build the Windows tray executable
