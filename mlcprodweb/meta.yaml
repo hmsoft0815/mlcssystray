@@ -1,6 +1,6 @@
 id: "mlcssystray"
 name: "MLC SSH Tray Agent"
-version: "0.1.4"
+version: 0.1.5
 status: "beta"
 category: "Infrastructure"
 categories: ["Desktop Apps & Tools"]
@@ -23,26 +23,26 @@ downloads:
       en: "<b>Installer or portable?</b> The installer needs no administrator rights and can start the agent at sign-in. The portable .exe runs as is; put a shortcut into <code>shell:startup</code> to start it automatically."
       de: "<b>Installer oder portabel?</b> Der Installer braucht keine Administratorrechte und kann den Agenten bei der Anmeldung starten. Die portable .exe läuft direkt; für den Autostart eine Verknüpfung in <code>shell:startup</code> legen."
   files:
-    - os: "Windows"
-      arch: "x64"
-      label_en: "Windows Installer (x64)"
-      label_de: "Windows-Installer (x64)"
-      file: "https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.4/mlcsshtrayagent-setup-x64.exe"
-    - os: "Windows"
-      arch: "ARM64"
-      label_en: "Windows Installer (ARM64)"
-      label_de: "Windows-Installer (ARM64)"
-      file: "https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.4/mlcsshtrayagent-setup-arm64.exe"
-    - os: "Windows"
-      arch: "x64"
-      label_en: "Portable .exe (x64)"
-      label_de: "Portable .exe (x64)"
-      file: "https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.4/mlcsshtrayagent-windows-amd64.exe"
-    - os: "Windows"
-      arch: "ARM64"
-      label_en: "Portable .exe (ARM64)"
-      label_de: "Portable .exe (ARM64)"
-      file: "https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.4/mlcsshtrayagent-windows-arm64.exe"
+    - arch: x64
+      file: https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.5/mlcsshtrayagent-setup-x64.exe
+      label_de: Windows-Installer (x64)
+      label_en: Windows Installer (x64)
+      os: Windows
+    - arch: ARM64
+      file: https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.5/mlcsshtrayagent-setup-arm64.exe
+      label_de: Windows-Installer (ARM64)
+      label_en: Windows Installer (ARM64)
+      os: Windows
+    - arch: x64
+      file: https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.5/mlcsshtrayagent-windows-amd64.exe
+      label_de: Portable .exe (x64)
+      label_en: Portable .exe (x64)
+      os: Windows
+    - arch: ARM64
+      file: https://github.com/hmsoft0815/mlcssystray/releases/download/v0.1.5/mlcsshtrayagent-windows-arm64.exe
+      label_de: Portable .exe (ARM64)
+      label_en: Portable .exe (ARM64)
+      os: Windows
 features:
   - icon: "terminal"
     title_en: "SSH, RDP and WSL"
